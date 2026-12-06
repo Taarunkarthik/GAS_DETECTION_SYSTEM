@@ -74,28 +74,28 @@
       </section>
 
       <section class="guide-section">
-        <h2>Upload the Arduino sketch</h2>
+        <h2>Build the pure-C ESP-IDF firmware</h2>
         <ol>
-          <li>In Arduino IDE, install the ESP32 board package from Espressif and select your ESP32 Dev Module (or the matching board).</li>
-          <li>Install the <strong>DHT sensor library by Adafruit</strong> and <strong>Adafruit Unified Sensor</strong>.</li>
-          <li>Open <code>firmware/esp32_fire_alert/esp32_fire_alert.ino</code>. In the adjacent <code>Config.h</code>, set your 2.4 GHz Wi-Fi SSID/password, your computer's IP in <code>API_URL</code>, and the device key.</li>
-          <li>Keep the computer and ESP32 on the same Wi-Fi network, upload, and open Serial Monitor at <code>9600</code> baud.</li>
-          <li>When the Serial Monitor says a dashboard update was sent, refresh the dashboard. It updates live after that.</li>
+          <li>Install ESP-IDF 5.3 or later for the original ESP32, then open its PowerShell terminal.</li>
+          <li>In <code>firmware/esp32_fire_alert</code>, run <code>idf.py set-target esp32</code> and <code>idf.py menuconfig</code>.</li>
+          <li>Under <strong>Emberwatch Fire System</strong>, enter your 2.4 GHz Wi-Fi credentials, complete <code>/api/readings</code> URL, and the same device key as the backend.</li>
+          <li>Run <code>idf.py -p COM3 flash monitor</code> (replace COM3 with your port). ESP-IDF serial output uses <code>115200</code> baud.</li>
+          <li>Wait for <code>Dashboard update sent (HTTP 201)</code>. Sensor readings and local alarms continue if Wi-Fi or the backend is unavailable.</li>
         </ol>
-        <p>Example local Docker endpoint: <code>http://192.168.1.25:3001/api/readings</code>. Replace the IP with your computer's LAN address. Docker Compose maps host port 3001 to container port 3000. Do not use <code>localhost</code> in the ESP32 URL: from the board, that would mean the board itself.</p>
+        <p>Example local Docker endpoint: <code>http://192.168.1.25:3001/api/readings</code>. Replace the IP with your computer's LAN address. Docker Compose maps host port 3001 to container port 3000. Do not use <code>localhost</code> in the ESP32 URL: from the board, that would mean the board itself. The previous Arduino C++ sketch is archived in <code>firmware/esp32_fire_alert_arduino_legacy</code>.</p>
       </section>
 
       <section class="guide-section">
         <h2>Thresholds and calibration</h2>
-        <p>The starter thresholds are 30°C warning / 35°C fire and MQ-2 ADC 400 warning / 500 fire on a 0–4,095 scale. These demo values are not validated fire thresholds. The system shows safe, warning, and fire states. Update both <code>Config.h</code> and the matching values in <code>.env</code> if you tune them. Either sensor can raise the state.</p>
+        <p>The current thresholds are 30°C warning / 35°C fire and MQ-2 ADC 400 warning / 500 fire on a 0–4,095 scale. These demo values are not validated fire thresholds. The system shows safe, warning, and fire states. Update <code>main/fire_config.h</code> and the matching values in <code>.env</code> if you tune them. Either sensor can raise the state.</p>
         <p>MQ-2 modules need warm-up and individual calibration; follow the documentation supplied with your module (initial burn-in can be many hours). The ADC number is not ppm and is not a reliable measure of smoke density without calibration. Never test with an open flame.</p>
       </section>
 
       <section class="guide-section">
         <h2>Using it away from your Wi-Fi</h2>
-        <p>A Docker container on your own computer is not publicly reachable. The Vercel site needs the container on a public server with HTTPS. Set <code>WEB_ORIGINS</code> to the exact Vercel origin, set <code>window.EMBERWATCH_API_BASE</code> in <code>public/config.js</code> to the backend origin, and set the ESP32 <code>API_URL</code> to the backend's <code>/api/readings</code> endpoint. Add the trusted root certificate to <code>SERVER_ROOT_CA</code>; the firmware verifies HTTPS certificates. Avoid exposing a development computer by forwarding its local port through a home router.</p>
+        <p>A Docker container on your own computer is not publicly reachable. The Vercel site needs the container on a public server with HTTPS. Set <code>WEB_ORIGINS</code> to the exact Vercel origin, set <code>window.EMBERWATCH_API_BASE</code> in <code>public/config.js</code> to the backend origin, and set the ESP-IDF <strong>Full readings API URL</strong> to the backend's <code>/api/readings</code> endpoint. The firmware uses ESP-IDF's certificate bundle to verify HTTPS certificates. Avoid exposing a development computer by forwarding its local port through a home router.</p>
       </section>
-      <p class="guide-footer">The Arduino sketch contains more than five user-defined functions and a custom <code>Config.h</code>, as required by the project topic sheet. For a real building, install and maintain certified, code-compliant fire alarm equipment.</p>
+      <p class="guide-footer">The pure-C ESP-IDF firmware is organized into user-defined sensor, alert, Wi-Fi, and API functions. For a real building, install and maintain certified, code-compliant fire alarm equipment.</p>
     </main>
   </body>
 </html>

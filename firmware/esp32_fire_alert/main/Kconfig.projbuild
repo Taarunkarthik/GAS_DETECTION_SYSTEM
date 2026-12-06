@@ -1,0 +1,31 @@
+menu "Emberwatch Fire System"
+
+config FIRE_WIFI_SSID
+    string "2.4 GHz Wi-Fi SSID"
+    default ""
+    help
+        Enter the exact SSID used by the ESP32.
+
+config FIRE_WIFI_PASSWORD
+    string "Wi-Fi password"
+    default ""
+    help
+        Keep the generated sdkconfig file private; it contains this password.
+
+config FIRE_API_URL
+    string "Full readings API URL"
+    default ""
+    help
+        Example: https://your-backend.example.com/api/readings
+
+config FIRE_DEVICE_API_KEY
+    string "Device API key"
+    default ""
+    help
+        Must match DEVICE_API_KEY in the backend environment. Keep sdkconfig private.
+
+config FIRE_DEVICE_ID
+    string "Device ID"
+    default "esp32-fire-01"
+
+endmenu

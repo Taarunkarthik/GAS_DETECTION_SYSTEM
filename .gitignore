@@ -3,3 +3,6 @@ node_modules/
 .data/
 *.log
 .DS_Store
+firmware/esp32_fire_alert/build/
+firmware/esp32_fire_alert/sdkconfig
+firmware/esp32_fire_alert/sdkconfig.old

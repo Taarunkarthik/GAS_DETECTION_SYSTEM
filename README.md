@@ -11,7 +11,7 @@ Reads temperature, humidity, and smoke-sensor values; raises local alarms; and c
 <br>
 
 <img alt="ESP32" src="https://img.shields.io/badge/Device-ESP32-00979D?logo=espressif&logoColor=white">
-<img alt="Arduino" src="https://img.shields.io/badge/Firmware-Arduino%20C%2B%2B-008184?logo=arduino&logoColor=white">
+<img alt="ESP-IDF C" src="https://img.shields.io/badge/Firmware-ESP--IDF%20C-00979D?logo=espressif&logoColor=white">
 <img alt="Node.js" src="https://img.shields.io/badge/API-Node.js%2018%2B-339933?logo=nodedotjs&logoColor=white">
 <img alt="Docker" src="https://img.shields.io/badge/Backend-Docker-2496ED?logo=docker&logoColor=white">
 <img alt="Vercel" src="https://img.shields.io/badge/Dashboard-Vercel-000000?logo=vercel&logoColor=white">
@@ -61,7 +61,7 @@ flowchart LR
 
 ## 🔌 Hardware and wiring
 
-Firmware pin assignments are defined in `firmware/esp32_fire_alert/Config.h`.
+Firmware pin assignments are defined in `firmware/esp32_fire_alert/main/fire_config.h`.
 
 | Component | ESP32 pin | Notes |
 | --- | ---: | --- |
@@ -77,13 +77,24 @@ Firmware pin assignments are defined in `firmware/esp32_fire_alert/Config.h`.
 <a id="get-started"></a>
 ## 🧰 Get started
 
-### 1. Upload the ESP32 firmware
+### 1. Configure and upload the pure-C ESP32 firmware
 
-1. Open `firmware/esp32_fire_alert/esp32_fire_alert.ino` in Arduino IDE. Keep `Config.h` in the same sketch folder.
-2. Install the ESP32 board package, **DHT sensor library by Adafruit**, and **Adafruit Unified Sensor**.
-3. In `Config.h`, enter Wi-Fi and backend settings if you want dashboard updates. Local sensor checks and alarms still run without a backend connection.
-4. Select your ESP32 board and serial port, then click **Upload**.
-5. Open Serial Monitor at **9600 baud**.
+The firmware is a real C project for **ESP-IDF**; it is not compiled in Arduino IDE. Install ESP-IDF 5.3 or later for the original ESP32 and open its PowerShell terminal.
+
+1. If needed, create `.env` from `.env.example` and set a private `DEVICE_API_KEY`. Use that same key in the ESP-IDF project settings.
+2. Open `firmware/esp32_fire_alert` and select the target:
+   ```powershell
+   cd D:\GAS_DETECTION_SYSTEM\firmware\esp32_fire_alert
+   idf.py set-target esp32
+   idf.py menuconfig
+   ```
+3. Under **Emberwatch Fire System**, enter the exact 2.4 GHz Wi-Fi SSID/password, the full `/api/readings` URL, and the matching device key. The generated `sdkconfig` holds credentials locally and is ignored by Git.
+4. Build, flash, and monitor. Replace `COM3` if your board uses another port:
+   ```powershell
+   idf.py build
+   idf.py -p COM3 flash monitor
+   ```
+5. ESP-IDF serial output uses **115200 baud**. Look for `Dashboard update sent (HTTP 201)` after Wi-Fi connects and the ESP32 synchronizes time for HTTPS.
 
 ### 2. Start the backend with Docker
 
@@ -93,7 +104,7 @@ Install and start Docker Desktop, then open a terminal in the project folder:
 Copy-Item .env.example .env  # first run only
 ```
 
-Open `.env` and replace `DEVICE_API_KEY` with a private key. Keep the same key in the ESP32 `Config.h`. Then start the service:
+Open `.env` and replace `DEVICE_API_KEY` with a private key. Keep the same key in ESP-IDF `menuconfig`. Then start the service:
 
 ```powershell
 docker compose up --build -d
@@ -109,14 +120,12 @@ If `.env` already exists, keep it; do not overwrite your existing settings with 
 The ESP32 and computer must be on the same reachable network.
 
 1. Run `ipconfig` on Windows and find the computer's Wi-Fi IPv4 address.
-2. In `Config.h`, set the network name and password, then set:
-   ```cpp
-   #define API_URL "http://YOUR_COMPUTER_IPV4:3001/api/readings"
-   #define DEVICE_API_KEY "the-same-private-key-as-in-.env"
-   ```
-3. Replace `YOUR_COMPUTER_IPV4` with that IPv4 address, upload the firmware again, and allow Docker through Windows Firewall on a private network if prompted.
+2. In ESP-IDF `menuconfig`, set the full URL to `http://YOUR_COMPUTER_IPV4:3001/api/readings` and keep the device key identical to `.env`.
+3. Build and flash again with `idf.py -p COM3 flash monitor`, and allow Docker through Windows Firewall on a private network if prompted.
 
-Do not use `localhost` in the ESP32's `API_URL`: that would point back to the ESP32 itself.
+Do not use `localhost` in the ESP32's API URL: that would point back to the ESP32 itself.
+
+The previous Arduino C++ sketch is archived in `firmware/esp32_fire_alert_arduino_legacy/`; use the ESP-IDF project above for pure C.
 
 ### 4. Run without Docker (optional)
 
@@ -154,7 +163,7 @@ SMOKE_WARNING_RAW=400
 SMOKE_RAW_THRESHOLD=500
 ```
 
-Set `window.EMBERWATCH_API_BASE` in `public/config.js` to the backend origin only (do not add `/api`), then redeploy the Vercel site. Set the firmware `API_URL` to `https://YOUR_BACKEND_HOST/api/readings`, configure `SERVER_ROOT_CA` with the host's trusted root CA certificate, and upload the firmware. Keep private keys and Wi-Fi credentials out of GitHub.
+Set `window.EMBERWATCH_API_BASE` in `public/config.js` to the backend origin only (do not add `/api`), then redeploy the Vercel site. In ESP-IDF `menuconfig`, set **Full readings API URL** to `https://YOUR_BACKEND_HOST/api/readings`; the firmware uses ESP-IDF's trusted certificate bundle and synchronizes time before HTTPS requests. Keep private keys and Wi-Fi credentials out of GitHub.
 
 Check that the backend is reachable at `https://YOUR_BACKEND_HOST/api/health`.
 
@@ -187,8 +196,8 @@ MQ-2 counts range from **0 to 4095** on this ESP32 setup. Sensor modules vary an
 | Local dashboard shows the device offline | Run `docker compose ps`; confirm `http://localhost:3001` opens and the ESP32 uses the computer's IPv4 address. |
 | Vercel dashboard shows the device offline | Confirm `public/config.js` points to the public backend and `WEB_ORIGINS` includes the exact Vercel origin. |
 | API returns an authorization error | The backend `DEVICE_API_KEY` and firmware key must match. |
-| HTTPS request fails | Confirm `API_URL` uses HTTPS and `SERVER_ROOT_CA` contains the correct trusted root certificate. |
-| DHT11 readings fail | Check its data pin, power, ground, and installed Adafruit libraries. |
+| HTTPS request fails | Check the full HTTPS readings URL, network access, and the serial log for time-sync or certificate errors. |
+| DHT11 readings fail | Check its data pin, power, ground, and pull-up resistor; the pure-C project reads the sensor directly. |
 | MQ-2 values seem unexpected | Check the voltage divider, sensor warm-up, raw ADC range, and sensor-specific calibration. |
 
 ## 📁 Project structure
@@ -198,7 +207,16 @@ MQ-2 counts range from **0 to 4095** on this ESP32 setup. Sensor modules vary an
 ├── backend/
 │   └── server.js
 ├── firmware/
-│   └── esp32_fire_alert/
+│   ├── esp32_fire_alert/
+│   │   ├── main/
+│   │   │   ├── dht11.c
+│   │   │   ├── fire_config.h
+│   │   │   ├── fire_system.h
+│   │   │   └── main.c
+│   │   ├── CMakeLists.txt
+│   │   ├── sdkconfig.defaults
+│   │   └── README.md
+│   └── esp32_fire_alert_arduino_legacy/
 │       ├── Config.h
 │       └── esp32_fire_alert.ino
 ├── public/
